@@ -1,0 +1,19 @@
+{
+  "name": "cycle-count-app",
+  "version": "1.0.0",
+  "description": "Professional inventory cycle counting application with barcode scanning",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix ./backend\" \"npm run dev --prefix ./frontend\"",
+    "build": "npm run build --prefix ./frontend",
+    "start": "npm start --prefix ./backend",
+    "production": "npm run build && npm start",
+    "generate:qrs": "node ./scripts/generate-qr-samples.mjs"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.0"
+  },
+  "devDependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Code Cards — Count Cycle App</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #f1f5f9;
+    padding: 2rem;
+  }
+  h1 { text-align: center; font-size: 1.6rem; color: #1e293b; margin-bottom: 0.25rem; }
+  .subtitle { text-align: center; color: #64748b; font-size: 0.9rem; margin-bottom: 2rem; }
+  .section-label {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #334155;
+    margin: 2.5rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-label .dot {
+    width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  }
+  .dot-batch { background: #f59e0b; }
+  .dot-stock { background: #22c55e; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* ─── Card matching the user's screenshot ─── */
+  .qr-card {
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    padding: 1.5rem 1.25rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .qr-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+
+  .qr-wrapper {
+    background: #fff;
+    padding: 8px;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: #e2e8f0;
+    margin-bottom: 0.75rem;
+  }
+
+  .card-type {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 0.25rem;
+  }
+  .card-value {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: 0.5px;
+  }
+
+  /* ─── Batch-stock mapping table ─── */
+  .mapping-section { margin-top: 3rem; }
+  .mapping-section h2 { font-size: 1.1rem; color: #334155; margin-bottom: 0.75rem; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  th { background: #1e293b; color: #e2e8f0; padding: 0.6rem 1rem; text-align: left; font-weight: 600; letter-spacing: 0.5px; font-size: 0.75rem; text-transform: uppercase; }
+  td { padding: 0.5rem 1rem; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) { background: #f8fafc; }
+
+  @media print {
+    body { background: #fff; padding: 0.5rem; }
+    .qr-card { break-inside: avoid; box-shadow: none; border: 1px solid #e2e8f0; }
+    .no-print { display: none !important; }
+  }
+
+  .print-btn {
+    display: block;
+    margin: 0 auto 2rem;
+    padding: 0.6rem 2rem;
+    background: #1e293b;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .print-btn:hover { background: #334155; }
+</style>
+</head>
+<body>
+
+<h1>QR Code Cards</h1>
+<p class="subtitle">Scan these with the Count Cycle App — Batch first, then Stocks</p>
+<button class="print-btn no-print" onclick="window.print()">🖨️ Print All Cards</button>
+
+<!-- BATCH QR CODES -->
+<div class="section-label"><span class="dot dot-batch"></span> Batch QR Codes</div>
+<div class="grid" id="batch-grid"></div>
+
+<!-- STOCK QR CODES -->
+<div class="section-label"><span class="dot dot-stock"></span> Stock QR Codes</div>
+<div class="grid" id="stock-grid"></div>
+
+<!-- MAPPING TABLE -->
+<div class="mapping-section">
+  <h2>Batch → Stock Mapping (for reference)</h2>
+  <table id="mapping-table">
+    <thead><tr><th>Batch No</th><th>Stock No</th><th>Closing Qty</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<script>
+const batches = [
+  "2F-D-R4-115",
+  "2F-D-R4-116",
+  "2F-D-R4-124",
+  "2F-D-R4-127",
+  "2F-D-R4-128",
+  "2F-D-R4-149",
+  "FLOOR",
+  "SECOND",
+  "SECONDS"
+];
+
+const stocks = [
+  "BCO1962",
+  "BCO1963",
+  "BCO1964",
+  "BCO1965",
+  "SEC-1",
+  "SEC-2"
+];
+
+// Full mapping for reference table
+const inventory = [
+  { batch:"2F-D-R4-115", stock:"BCO1962", qty:1 },
+  { batch:"2F-D-R4-115", stock:"BCO1963", qty:8 },
+  { batch:"2F-D-R4-115", stock:"BCO1964", qty:12 },
+  { batch:"2F-D-R4-115", stock:"BCO1965", qty:11 },
+  { batch:"2F-D-R4-116", stock:"BCO1962", qty:10 },
+  { batch:"2F-D-R4-116", stock:"BCO1963", qty:15 },
+  { batch:"2F-D-R4-116", stock:"BCO1964", qty:16 },
+  { batch:"2F-D-R4-116", stock:"BCO1965", qty:22 },
+  { batch:"2F-D-R4-124", stock:"BCO1962", qty:11 },
+  { batch:"2F-D-R4-124", stock:"BCO1963", qty:14 },
+  { batch:"2F-D-R4-124", stock:"BCO1964", qty:22 },
+  { batch:"2F-D-R4-124", stock:"BCO1965", qty:13 },
+  { batch:"2F-D-R4-127", stock:"BCO1962", qty:5 },
+  { batch:"2F-D-R4-127", stock:"BCO1963", qty:12 },
+  { batch:"2F-D-R4-127", stock:"BCO1964", qty:28 },
+  { batch:"2F-D-R4-127", stock:"BCO1965", qty:13 },
+  { batch:"2F-D-R4-128", stock:"BCO1962", qty:9 },
+  { batch:"2F-D-R4-128", stock:"BCO1963", qty:27 },
+  { batch:"2F-D-R4-128", stock:"BCO1964", qty:17 },
+  { batch:"2F-D-R4-128", stock:"BCO1965", qty:11 },
+  { batch:"2F-D-R4-149", stock:"BCO1962", qty:12 },
+  { batch:"2F-D-R4-149", stock:"BCO1963", qty:13 },
+  { batch:"2F-D-R4-149", stock:"BCO1964", qty:17 },
+  { batch:"2F-D-R4-149", stock:"BCO1965", qty:19 },
+  { batch:"FLOOR", stock:"BCO1962", qty:2 },
+  { batch:"FLOOR", stock:"BCO1963", qty:5 },
+  { batch:"FLOOR", stock:"BCO1964", qty:4 },
+  { batch:"SECOND", stock:"SEC-1", qty:106 },
+  { batch:"SECONDS", stock:"SEC-1", qty:294 },
+  { batch:"SECOND", stock:"SEC-2", qty:175 },
+  { batch:"SECONDS", stock:"SEC-2", qty:99 },
+];
+
+function createCard(container, text, type) {
+  const card = document.createElement("div");
+  card.className = "qr-card";
+
+  // QR wrapper
+  const qrWrapper = document.createElement("div");
+  qrWrapper.className = "qr-wrapper";
+  const qrTarget = document.createElement("div");
+  qrWrapper.appendChild(qrTarget);
+  card.appendChild(qrWrapper);
+
+  // Divider line
+  const divider = document.createElement("div");
+  divider.className = "divider";
+  card.appendChild(divider);
+
+  // Type label
+  const typeEl = document.createElement("div");
+  typeEl.className = "card-type";
+  typeEl.textContent = type === "batch" ? "BATCH NO" : "STOCK NO";
+  card.appendChild(typeEl);
+
+  // Value
+  const valueEl = document.createElement("div");
+  valueEl.className = "card-value";
+  valueEl.textContent = text;
+  card.appendChild(valueEl);
+
+  container.appendChild(card);
+
+  new QRCode(qrTarget, {
+    text: text,
+    width: 200,
+    height: 200,
+    colorDark: "#1e293b",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+}
+
+// Render Batch QRs
+const batchGrid = document.getElementById("batch-grid");
+batches.forEach(b => createCard(batchGrid, b, "batch"));
+
+// Render Stock QRs
+const stockGrid = document.getElementById("stock-grid");
+stocks.forEach(s => createCard(stockGrid, s, "stock"));
+
+// Render mapping table
+const tbody = document.querySelector("#mapping-table tbody");
+inventory.forEach(row => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${row.batch}</td><td>${row.stock}</td><td style="font-weight:700">${row.qty}</td>`;
+  tbody.appendChild(tr);
+});
+</script>
+
+</body>
+</html>

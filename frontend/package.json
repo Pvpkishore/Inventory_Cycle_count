@@ -1,0 +1,35 @@
+{
+  "name": "cycle-count-frontend",
+  "version": "1.0.0",
+  "description": "Frontend for cycle count application",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.6.2",
+    "cycle-count-app": "file:..",
+    "framer-motion": "^12.38.0",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^0.294.0",
+    "papaparse": "^5.4.1",
+    "quagga": "^0.12.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.17.0",
+    "xlsx": "^0.18.5",
+    "zustand": "^4.4.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.37",
+    "@types/react-dom": "^18.2.15",
+    "@vitejs/plugin-react": "^4.2.0",
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.31",
+    "tailwindcss": "^3.3.5",
+    "typescript": "^5.2.2",
+    "vite": "^5.0.2"
+  }
+}
